@@ -504,6 +504,37 @@ footer{text-align:center; color:var(--muted); font-size:12px; padding:30px 20px 
   0%,100%{ opacity:1; box-shadow:0 0 0 0 rgba(0,152,121,0.65); }
   50%{ opacity:.78; box-shadow:0 0 0 14px rgba(0,152,121,0); }
 }
+  /* ================= SEARCH MATCH GLOW ================= */
+mark.glow-hit{
+  background:linear-gradient(120deg, #ffe9a8, #ffd166, #ffe9a8);
+  background-size:200% 100%;
+  color:var(--navy);
+  font-weight:800;
+  padding:1px 6px;
+  border-radius:6px;
+  box-shadow:0 0 0 1px rgba(184,134,44,.55),
+             0 0 10px rgba(224,172,82,.85),
+             0 0 22px rgba(224,172,82,.55);
+  animation:glowPulse 1.6s ease-in-out infinite, shimmerMove 2.4s linear infinite;
+  text-shadow:0 0 6px rgba(255,255,255,.7);
+}
+@keyframes glowPulse{
+  0%,100%{box-shadow:0 0 0 1px rgba(184,134,44,.55),0 0 8px rgba(224,172,82,.7),0 0 16px rgba(224,172,82,.4);}
+  50%{box-shadow:0 0 0 1px rgba(184,134,44,.9),0 0 14px rgba(255,200,90,1),0 0 32px rgba(255,190,70,.75);}
+}
+@keyframes shimmerMove{
+  0%{background-position:200% 0;}
+  100%{background-position:-200% 0;}
+}
+tr.search-hit-row{
+  background:linear-gradient(90deg, rgba(255,209,102,.30), rgba(255,209,102,.05) 70%) !important;
+  animation:rowIn .35s ease both, rowFlash 1.2s ease-out;
+}
+tr.search-hit-row td:first-child{ box-shadow:inset 4px 0 0 #ffb703; }
+@keyframes rowFlash{
+  0%{filter:brightness(1.25);}
+  100%{filter:brightness(1);}
+}
 </style>
 </head>
 <body>
@@ -835,6 +866,13 @@ function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function escapeAttr(str){ return escapeHtml(str); }
+  function highlightMatch(text){
+  const safe = escapeHtml(text);
+  const t = searchTerm.trim();
+  if(!t) return safe;
+  const esc = escapeHtml(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return safe.replace(new RegExp('(' + esc + ')', 'gi'), '<mark class="glow-hit">$1</mark>');
+}
 
 function getFilteredRows(){
   let rows = groupData(currentGroup);
@@ -890,6 +928,7 @@ function renderTable(){
       const isRole = isSeniorOrITRole(d.designation);
       const isCritical = (d.months != null && d.months >= 35);
       const rowClasses = ['row-anim'];
+      if(searchTerm.trim() !== '' && d.name.toLowerCase().includes(searchTerm.trim().toLowerCase())) rowClasses.push('search-hit-row');
       if(isOfficer) rowClasses.push('officer-row');
       if(isRole) rowClasses.push('role-row');
       if(isCritical) rowClasses.push('critical-row');
@@ -901,7 +940,7 @@ function renderTable(){
       return `
       <tr class="${rowClasses.join(' ')}" style="animation-delay:${delay}s">
         <td>${i+1}</td>
-        <td class="${nameCellClass.join(' ')}">${escapeHtml(d.name)}${roleTag}</td>
+        <td class="${nameCellClass.join(' ')}">${highlightMatch(d.name)}${roleTag}</td>
         <td class="empno">${escapeHtml(d.empno||'-')}</td>
         <td>${escapeHtml(d.designation)}</td>
         <td>${escapeHtml(d.section)}</td>
